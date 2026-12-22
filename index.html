@@ -401,8 +401,18 @@ body.light select option{background:#ffffff;color:var(--text)}
                 <input type="text" id="fid-prazo" placeholder="Ex: 3 meses, 6 meses, 12 meses">
               </div>
               <div class="fg">
-                <label>Multa rescisória</label>
+                <label>Multa rescisória (dentro da fidelidade)</label>
                 <input type="text" id="fid-multa" placeholder="Ex: 50% da mensalidade x meses restantes">
+              </div>
+            </div>
+            <div class="row2">
+              <div class="fg">
+                <label>Aviso prévio (após fidelidade)</label>
+                <input type="text" id="fid-aviso" value="30 (trinta) dias" placeholder="Ex: 30 (trinta) dias, 60 (sessenta) dias">
+              </div>
+              <div class="fg">
+                <label>Multa por não cumprir aviso prévio</label>
+                <input type="text" id="fid-multa-aviso" value="1 (uma) mensalidade" placeholder="Ex: 1 mensalidade, 50% dos honorários">
               </div>
             </div>
           </div>
@@ -861,8 +871,10 @@ function getPersonalizacoes() {
 
   return {
     fidelidade: fidelidade ? {
-      prazo: document.getElementById('fid-prazo')?.value?.trim(),
-      multa: document.getElementById('fid-multa')?.value?.trim()
+      prazo:       document.getElementById('fid-prazo')?.value?.trim(),
+      multa:       document.getElementById('fid-multa')?.value?.trim(),
+      aviso:       document.getElementById('fid-aviso')?.value?.trim() || '30 (trinta) dias',
+      multa_aviso: document.getElementById('fid-multa-aviso')?.value?.trim() || '1 (uma) mensalidade'
     } : null,
     adicionais: adicionais && servicos.length ? servicos : null,
     entrada: entrada ? {
@@ -908,7 +920,12 @@ function buildResumo() {
     ['Início', d.inicio ? fmtDate(d.inicio) : '—'],
     ['1º vencimento', d.vencData ? fmtDate(d.vencData) : '—'],
     ['Dia do vencimento mensal', 'Todo dia ' + (d.diaVenc || '10') + ' de cada mês'],
-    ...(pers.fidelidade ? [['Fidelidade', pers.fidelidade.prazo], ['Multa rescisória', pers.fidelidade.multa]] : []),
+    ...(pers.fidelidade ? [
+      ['Fidelidade', pers.fidelidade.prazo],
+      ['Multa rescisória (fidelidade)', pers.fidelidade.multa],
+      ['Aviso prévio', pers.fidelidade.aviso],
+      ['Multa por não cumprir aviso prévio', pers.fidelidade.multa_aviso]
+    ] : []),
     ...(pers.adicionais ? [['Serviços adicionais', pers.adicionais.map(s=>s.nome+(s.valor?' ('+s.valor+')':'')).join(', ')]] : []),
     ...(pers.entrada ? [['Entrada', pers.entrada.valor1 + (pers.entrada.parcelas ? ' — ' + pers.entrada.parcelas : '') + ' via ' + pers.entrada.forma]] : [])
   ];
@@ -1186,10 +1203,12 @@ ${(function() {
 ${(function() {
     const p = getPersonalizacoes();
     if (p.fidelidade && p.fidelidade.prazo) {
-      return '<p><strong>CLÁUSULA DÉCIMA PRIMEIRA.</strong> Este instrumento tem prazo mínimo de fidelidade de <strong>' + p.fidelidade.prazo + '</strong>, contados a partir da data de início em <strong>' + inicio + '</strong>. Após o cumprimento do período de fidelidade, o contrato permanecerá vigente por prazo indeterminado, podendo ser rescindido por qualquer das partes mediante <strong>aviso prévio, por escrito, de no mínimo 30 (trinta) dias</strong>.</p>' +
+      const aviso      = p.fidelidade.aviso       || '30 (trinta) dias';
+      const multaAviso = p.fidelidade.multa_aviso || '1 (uma) mensalidade';
+      return '<p><strong>CLÁUSULA DÉCIMA PRIMEIRA.</strong> Este instrumento tem prazo mínimo de fidelidade de <strong>' + p.fidelidade.prazo + '</strong>, contados a partir da data de início em <strong>' + inicio + '</strong>. Após o cumprimento do período de fidelidade, o contrato permanecerá vigente por prazo indeterminado, podendo ser rescindido por qualquer das partes mediante <strong>aviso prévio, por escrito, de no mínimo ' + aviso + '</strong>.</p>' +
         '<p><strong>PARÁGRAFO PRIMEIRO.</strong> Em caso de rescisão antecipada dentro do período de fidelidade, a CONTRATANTE pagará multa rescisória correspondente a <strong>' + (p.fidelidade.multa||'valor a ser negociado entre as partes') + '</strong>.</p>' +
         '<p><strong>PARÁGRAFO SEGUNDO.</strong> Durante o período de aviso prévio, as partes permanecerão integralmente obrigadas ao cumprimento deste contrato, inclusive quanto ao pagamento dos honorários e à prestação dos serviços.</p>' +
-        '<p><strong>PARÁGRAFO TERCEIRO.</strong> A rescisão sem o cumprimento do aviso prévio obriga a parte denunciante ao pagamento de multa equivalente ao valor de 1 (uma) mensalidade dos honorários vigentes, sem prejuízo da multa de fidelidade, se aplicável.</p>' +
+        '<p><strong>PARÁGRAFO TERCEIRO.</strong> A rescisão sem o cumprimento do aviso prévio obriga a parte denunciante ao pagamento de multa equivalente a <strong>' + multaAviso + '</strong> dos honorários vigentes, sem prejuízo da multa de fidelidade, se aplicável.</p>' +
         '<p><strong>PARÁGRAFO QUARTO.</strong> O rompimento do vínculo contratual obriga as partes à celebração de distrato com a especificação da cessação das responsabilidades dos contratantes, bem como comunicar ao CRC/MG.</p>' +
         '<p><strong>PARÁGRAFO QUINTO.</strong> A contratada obriga-se a entregar os documentos, Livros Contábeis e Fiscais e/ou arquivos eletrônicos à CONTRATANTE ou a outro profissional da Contabilidade por ela indicado, após a assinatura do distrato entre as partes.</p>';
     }
